@@ -46,6 +46,44 @@
   #endPanel{ text-align:center; }
   #endScore{ font-size:52px; font-weight:800; margin:10px 0 4px; letter-spacing:2px; }
   #endWinner{ color:var(--accent); font-weight:600; margin-bottom:22px; }
+  .volRow{ display:grid; grid-template-columns:130px 1fr 44px; align-items:center; gap:10px; padding:6px 0; font-size:14px; }
+  .volRow output{ text-align:right; color:#8fa3b8; font-size:13px; }
+  input[type=range]{ accent-color:var(--accent); width:100%; }
+  .optRow{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #1a2531; }
+  .optRow:last-of-type{ border-bottom:none; }
+  .optRow .lbl2{ font-size:14px; }
+  .optRow small{ display:block; color:#8fa3b8; font-size:11px; margin-top:2px; }
+  .switch{ position:relative; width:44px; height:24px; flex:none; display:inline-block; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .switch i{ position:absolute; inset:0; background:#223042; border-radius:99px; transition:.2s; cursor:pointer; }
+  .switch i:before{ content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:#8fa3b8; top:3px; left:3px; transition:.2s; }
+  .switch input:checked + i{ background:var(--accent); }
+  .switch input:checked + i:before{ transform:translateX(20px); background:#06281a; }
+  .remapGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+  .remapGrid button{ display:flex; justify-content:space-between; align-items:center; gap:8px;
+    background:#0d141d; border:1px solid var(--line); color:#e8eef4; padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; text-align:left; }
+  .remapGrid button:hover{ background:#16202c; }
+  .remapGrid button.listening{ border-color:var(--accent); color:var(--accent); }
+  .remapGrid kbd{ flex:none; }
+  .notice{ font-size:13px; min-height:20px; margin:10px 0 4px; color:var(--accent); }
+  .notice.err{ color:#ff7676; }
+  .fsBtn{ background:#1a2531; color:#e8eef4; border:1px solid var(--line); border-radius:8px; padding:10px 18px; cursor:pointer; font-size:14px; margin-top:10px; }
+  .fsBtn:hover{ background:#223042; }
+  #touchUI{ position:fixed; inset:0; z-index:5; pointer-events:none; display:none; }
+  #touchUI.on{ display:block; }
+  #touchStick{ position:absolute; left:26px; bottom:110px; width:128px; height:128px; border-radius:50%;
+    background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.22); pointer-events:auto; touch-action:none; }
+  #touchKnob{ position:absolute; left:39px; top:39px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.3); }
+  #touchButtons{ position:absolute; right:22px; bottom:100px; display:grid; grid-template-columns:repeat(2,74px); gap:12px; pointer-events:auto; }
+  #touchButtons button{ width:74px; height:74px; border-radius:50%; border:2px solid rgba(255,255,255,.25);
+    background:rgba(18,26,36,.55); color:#fff; font-weight:700; font-size:12px; touch-action:none; }
+  #touchButtons button:active{ background:rgba(57,217,138,.45); }
+  #touchUI.lefty #touchStick{ left:auto; right:26px; }
+  #touchUI.lefty #touchButtons{ right:auto; left:22px; }
+  #rotateHint{ display:none; position:fixed; left:0; right:0; top:0; z-index:40; margin:10px auto; width:max-content;
+    max-width:92vw; background:rgba(18,26,36,.93); border:1px solid var(--line); color:#e8eef4; padding:10px 16px;
+    border-radius:10px; font-size:13px; text-align:center; pointer-events:none; }
+  @media (orientation:portrait) and (pointer:coarse){ #rotateHint{ display:block; } }
 </style>
 </head>
 <body>
@@ -86,6 +124,7 @@
           <option value="facile">Facile</option>
           <option value="normal" selected>Normal</option>
           <option value="difficile">Difficile</option>
+          <option value="expert">Expert</option>
         </select>
       </div>
       <div class="opt">
@@ -94,6 +133,7 @@
           <option value="60">1 minute</option>
           <option value="120" selected>2 minutes</option>
           <option value="180">3 minutes</option>
+          <option value="300">5 minutes</option>
         </select>
       </div>
     </div>
@@ -105,11 +145,15 @@
       <div><kbd>X</kbd> — Passe (attaque) / Tacle appuyé (défense)</div>
       <div><kbd>C</kbd> — Tir (maintenir pour la puissance)</div>
       <div><kbd>V</kbd> — Passe en profondeur</div>
+      <div><kbd>K</kbd> — Changer de joueur</div>
+      <div><kbd>I</kbd> — Tacle</div>
       <div><kbd>P</kbd> — Pause</div>
+      <div>Manette Xbox/PS et écran tactile pris en charge — tout se personnalise dans les <b>Options</b>.</div>
     </div>
 
     <div class="actions">
       <button class="btn" id="playBtn">JOUER</button>
+      <button class="btn ghost" id="optionsBtn">Options</button>
     </div>
     <p class="note">Changement de joueur automatique vers le plus proche du ballon. Le gardien est toujours géré par l'IA.</p>
   </div>
@@ -124,6 +168,45 @@
       <button class="btn" id="rematchBtn">Revanche</button>
       <button class="btn ghost" id="menuBtn">Menu</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="options" style="display:none">
+  <div class="panel">
+    <h1>⚙ Réglages</h1>
+    <p class="sub">Sauvegardés automatiquement sur cet appareil.</p>
+
+    <h2>🔊 Volume</h2>
+    <div class="volRow"><span>Effets</span><input id="volFx" type="range" min="0" max="100" step="5"><output id="volFxOut"></output></div>
+    <div class="volRow"><span>Commentateur</span><input id="volVoice" type="range" min="0" max="100" step="5"><output id="volVoiceOut"></output></div>
+    <div class="optRow"><span class="lbl2">Sons<small>Effets sonores du jeu</small></span><span class="switch"><input type="checkbox" id="soundOn"><i></i></span></div>
+    <div class="optRow"><span class="lbl2">Commentateur<small>Annonces vocales en direct (voix du navigateur)</small></span><span class="switch"><input type="checkbox" id="voiceOn"><i></i></span></div>
+
+    <h2>⌨ Commandes (clavier)</h2>
+    <p class="sub" style="margin-bottom:8px">Clique sur une commande puis appuie sur la nouvelle touche. Les doublons sont refusés.</p>
+    <div id="remapGrid" class="remapGrid"></div>
+    <div class="notice" id="settingsNotice"></div>
+    <button class="fsBtn" id="resetKeysBtn" type="button">Réinitialiser les touches</button>
+
+    <h2>📱 Tactile et affichage</h2>
+    <div class="optRow"><span class="lbl2">Mode gaucher<small>Joystick à droite, boutons à gauche</small></span><span class="switch"><input type="checkbox" id="leftyOn"><i></i></span></div>
+    <button class="fsBtn" id="fullscreenBtn" type="button">⛶ Plein écran</button>
+
+    <div class="actions">
+      <button class="btn" id="optionsClose">Retour</button>
+    </div>
+  </div>
+</div>
+
+<div id="rotateHint">📱 Tourne ton téléphone en mode paysage pour mieux jouer</div>
+
+<div id="touchUI">
+  <div id="touchStick"><div id="touchKnob"></div></div>
+  <div id="touchButtons">
+    <button data-act="through" type="button">PROF</button>
+    <button data-act="shoot" type="button">TIR</button>
+    <button data-act="pass" type="button">PASSE</button>
+    <button data-act="tackle" type="button">TACLE</button>
   </div>
 </div>
 
@@ -145,7 +228,8 @@ const TEAMS=[
 const DIFFS={
   facile:   {spd:0.82, pass:0.26, shot:0.24, steal:0.9},
   normal:   {spd:1.00, pass:0.14, shot:0.14, steal:1.5},
-  difficile:{spd:1.12, pass:0.09, shot:0.10, steal:2.4}
+  difficile:{spd:1.12, pass:0.09, shot:0.10, steal:2.4},
+  expert:  {spd:1.22, pass:0.07, shot:0.08, steal:2.8}
 };
 const FORMATION=[
   [0.04,0.50,'GK'],
@@ -165,6 +249,47 @@ const ball={x:W/2,y:H/2,vx:0,vy:0,z:0,vz:0,owner:null,lastTeam:0};
 const cam={x:W/2,y:H/2};
 const key={up:false,down:false,left:false,right:false,sprint:false};
 
+const DEFAULT_KEYS={up:'z',down:'s',left:'q',right:'d',sprint:'Shift',pass:'x',shoot:'c',through:'v',switch:'k',tackle:'i',pause:'p'};
+let settings={volFx:70,volVoice:80,soundOn:true,voiceOn:true,lefty:false,home:0,away:1,diff:'normal',dur:'120',keys:Object.assign({},DEFAULT_KEYS)};
+function loadSettings(){
+  try{
+    const s=JSON.parse(localStorage.getItem('strikerArenaSettings'));
+    if(s&&typeof s==='object'){ settings=Object.assign(settings,s,{keys:Object.assign({},DEFAULT_KEYS,s.keys||{})}); }
+  }catch(e){}
+}
+function saveSettings(){ try{ localStorage.setItem('strikerArenaSettings',JSON.stringify(settings)); }catch(e){} }
+loadSettings();
+function fxVol(){ return settings.soundOn? settings.volFx/100 : 0; }
+function say(txt){
+  if(!settings.voiceOn||!('speechSynthesis' in window)) return;
+  try{
+    const u=new SpeechSynthesisUtterance(txt);
+    u.lang='fr-FR'; u.volume=settings.volVoice/100; u.rate=1.05; u.pitch=1.1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+const ARROWS={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+function keyAction(e){
+  const k=(e.key.length===1? e.key.toLowerCase() : e.key).toLowerCase();
+  for(const act in settings.keys){ if(String(settings.keys[act]).toLowerCase()===k) return act; }
+  return null;
+}
+function togglePause(){
+  if(!G||G.state==='end') return;
+  G.paused=!G.paused;
+}
+function manualSwitch(){
+  if(!G||G.state!=='play') return;
+  let best=null,bd=1e9;
+  for(const p of G.players){
+    if(p.t!==G.userTeam||p.r==='GK'||p===G.controlled) continue;
+    const d=dist(p,ball);
+    if(d<bd){bd=d;best=p;}
+  }
+  if(best) G.controlled=best;
+}
+
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function lum(hex){ const n=parseInt(hex.slice(1),16); return 0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255); }
 function lerp(a,b,t){ return a+(b-a)*t; }
@@ -175,12 +300,6 @@ function lerpAngle(a,b,t){
   while(d<-Math.PI)d+=Math.PI*2;
   return a+d*t;
 }
-function mapKey(e){
-  const k=e.key.length===1? e.key.toLowerCase() : e.key;
-  return {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
-          w:'up',z:'up',s:'down',a:'left',q:'left',d:'right',Shift:'sprint'}[k];
-}
-
 let AC=null;
 function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
 function tone(f,dur,type,g,when){
@@ -189,7 +308,7 @@ function tone(f,dur,type,g,when){
   o.type=type||'sine'; o.frequency.value=f;
   o.connect(v); v.connect(a.destination);
   const t=a.currentTime+(when||0);
-  v.gain.setValueAtTime(g||0.1,t);
+  v.gain.setValueAtTime((g||0.1)*fxVol(),t);
   v.gain.exponentialRampToValueAtTime(0.001,t+dur);
   o.start(t); o.stop(t+dur);
 }
@@ -246,6 +365,7 @@ function doKickoff(team, silent){
   G.controlled=(team===G.userTeam)?starter:null;
   G.state='kickoff'; G.timer=1.3; G.charging=false; G.charge=0;
   toast('Coup d\u2019envoi',1.3,false);
+  say('Coup d\u2019envoi !');
   if(!silent) sWhistle();
 }
 
@@ -625,6 +745,7 @@ function goalScored(t){
   G.state='goal'; G.timer=2.2; G.concede=1-t;
   toast('BUT !',2.2,true);
   sGoal();
+  say('But pour '+G.teams[t].name+' !');
 }
 
 function rules(){
@@ -657,6 +778,7 @@ function checkHalf(){
     G.state='half'; G.timer=2.4;
     toast('Mi-temps',2.4,false);
     sWhistle();
+    say('Mi-temps !');
   }else{
     G.state='end';
     sWhistle();
@@ -667,6 +789,7 @@ function checkHalf(){
     else if(s[1]>s[0]) wtxt='Victoire : '+G.teams[1].name;
     document.getElementById('endWinner').textContent=wtxt;
     document.getElementById('end').style.display='flex';
+    say('C\u2019est termin\u00e9 ! '+wtxt);
   }
 }
 
@@ -856,7 +979,7 @@ function drawHUD(){
     ctx.fillText('PAUSE',canvas.width/2,canvas.height/2);
     ctx.font=Math.floor(15*u)+'px sans-serif';
     ctx.fillStyle='#8fa3b8';
-    ctx.fillText('Appuyez sur P pour reprendre',canvas.width/2,canvas.height/2+40*u);
+    ctx.fillText('P : reprendre  \u00b7  O : r\u00e9glages',canvas.width/2,canvas.height/2+40*u);
   }
 }
 
@@ -882,30 +1005,74 @@ function draw(){
 }
 
 let last=0;
+let padPrev={};
+function pollPad(){
+  if(!navigator.getGamepads) return;
+  let gp=null;
+  const pads=navigator.getGamepads();
+  for(const p of pads){ if(p&&p.connected){ gp=p; break; } }
+  if(!gp) return;
+  function btn(i){ return !!(gp.buttons[i]&&gp.buttons[i].pressed); }
+  const ax=gp.axes[0]||0, ay=gp.axes[1]||0;
+  const active=Math.abs(ax)>0.01||Math.abs(ay)>0.01||gp.buttons.some(b=>b&&b.pressed);
+  if(active){
+    key.right=ax>0.28||btn(15);
+    key.left=ax<-0.28||btn(14);
+    key.down=ay>0.28||btn(13);
+    key.up=ay<-0.28||btn(12);
+    key.sprint=(gp.buttons[6]&&gp.buttons[6].value>0.15)||btn(10);
+  }
+  const acts={0:'shoot',2:'pass',3:'switch',1:'tackle',9:'pause'};
+  for(const idx in acts){
+    const pressed=btn(+idx);
+    if(pressed&&!padPrev[idx]) fireAction(acts[idx]);
+    if(!pressed&&padPrev[idx]&&acts[idx]==='shoot') releaseCharge();
+    padPrev[idx]=pressed;
+  }
+}
 function frame(t){
   const dt=Math.min(0.033,Math.max(0.001,last?(t-last)/1000:0.016));
   last=t;
+  pollPad();
   update(dt);
   draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+let remapListening=null;
+function fireAction(act){
+  if(!G) return;
+  if(act==='pass'){ if(G.state==='play'&&G.controlled&&ball.owner===G.controlled) userPass('short'); else userPress(); }
+  else if(act==='through'){ userPass('through'); }
+  else if(act==='shoot'){ startCharge(); }
+  else if(act==='switch'){ manualSwitch(); }
+  else if(act==='tackle'){ userPress(); }
+  else if(act==='pause'){ togglePause(); }
+}
 addEventListener('keydown',e=>{
-  const m=mapKey(e);
-  if(m){ key[m]=true; }
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
-  if(e.repeat||!G) return;
-  const k=e.key.toLowerCase();
-  if(k==='x'){ if(G.state==='play'&&G.controlled&&ball.owner===G.controlled) userPass('short'); else userPress(); }
-  else if(k==='v'){ userPass('through'); }
-  else if(k==='c'){ startCharge(); }
-  else if(k==='p'){ if(G.state!=='end') G.paused=!G.paused; }
+  if(remapListening){ captureRemap(e); return; }
+  const act=ARROWS[e.key]||keyAction(e);
+  if(!act) return;
+  if(act==='up')key.up=true; else if(act==='down')key.down=true;
+  else if(act==='left')key.left=true; else if(act==='right')key.right=true;
+  else if(act==='sprint')key.sprint=true;
+  if(e.repeat) return;
+  if(act==='shoot'&&G&&!G.charging) fireAction('shoot');
+  else if(act!=='shoot'&&act!=='up'&&act!=='down'&&act!=='left'&&act!=='right'&&act!=='sprint') fireAction(act);
+  else if(act==='pause') fireAction('pause');
 });
 addEventListener('keyup',e=>{
-  const m=mapKey(e);
-  if(m) key[m]=false;
-  if(e.key.toLowerCase()==='c') releaseCharge();
+  const act=ARROWS[e.key]||keyAction(e);
+  if(!act) return;
+  if(act==='up')key.up=false; else if(act==='down')key.down=false;
+  else if(act==='left')key.left=false; else if(act==='right')key.right=false;
+  else if(act==='sprint')key.sprint=false;
+  else if(act==='shoot') releaseCharge();
+});
+addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()==='o'&&G&&G.paused) openOptions(true);
 });
 
 let homeIdx=0, awayIdx=1;
@@ -925,14 +1092,19 @@ document.getElementById('homePrev').onclick=()=>{ homeIdx=(homeIdx+TEAMS.length-
 document.getElementById('homeNext').onclick=()=>{ homeIdx=(homeIdx+1)%TEAMS.length; shiftAway(); renderSel(); };
 document.getElementById('awayPrev').onclick=()=>{ awayIdx=(awayIdx+TEAMS.length-1)%TEAMS.length; if(awayIdx===homeIdx) awayIdx=(awayIdx+TEAMS.length-1)%TEAMS.length; renderSel(); };
 document.getElementById('awayNext').onclick=()=>{ awayIdx=(awayIdx+1)%TEAMS.length; if(awayIdx===homeIdx) awayIdx=(awayIdx+1)%TEAMS.length; renderSel(); };
-renderSel();
-
 function readCfg(){
   return {home:homeIdx, away:awayIdx, diff:document.getElementById('diff').value,
           halfLen:parseInt(document.getElementById('dur').value,10)};
 }
+function persistMatchCfg(){
+  settings.home=homeIdx; settings.away=awayIdx;
+  settings.diff=document.getElementById('diff').value;
+  settings.dur=document.getElementById('dur').value;
+  saveSettings();
+}
 document.getElementById('playBtn').onclick=()=>{
   ac();
+  persistMatchCfg();
   document.getElementById('menu').style.display='none';
   document.getElementById('end').style.display='none';
   G=null;
@@ -949,7 +1121,169 @@ document.getElementById('menuBtn').onclick=()=>{
   document.getElementById('end').style.display='none';
   document.getElementById('menu').style.display='flex';
   G=null;
+  try{ speechSynthesis.cancel(); }catch(e){}
 };
+
+const ACTION_NAMES={up:'Haut',down:'Bas',left:'Gauche',right:'Droite',sprint:'Sprint',
+  pass:'Passe / Pressing',shoot:'Tir (charg\u00e9)',through:'Passe en profondeur',
+  switch:'Changer de joueur',tackle:'Tacle',pause:'Pause'};
+function prettyKey(k){ const n={Shift:'Maj',' ':'Espace'}; return n[k]||String(k).toUpperCase(); }
+function notice(msg,err){
+  const n=document.getElementById('settingsNotice');
+  n.textContent=msg; n.classList.toggle('err',!!err);
+}
+function renderRemap(){
+  const g=document.getElementById('remapGrid');
+  g.innerHTML='';
+  for(const act in ACTION_NAMES){
+    const b=document.createElement('button');
+    b.type='button';
+    if(remapListening===act) b.classList.add('listening');
+    const span=document.createElement('span');
+    span.textContent=remapListening===act? ACTION_NAMES[act]+' \u2026':ACTION_NAMES[act];
+    const kbd=document.createElement('kbd');
+    kbd.textContent=prettyKey(settings.keys[act]);
+    b.appendChild(span); b.appendChild(kbd);
+    b.onclick=()=>{
+      remapListening=act;
+      renderRemap();
+      notice('Appuyez sur une touche pour \u00ab '+ACTION_NAMES[act]+' \u00bb \u2026 (\u00c9chap pour annuler)');
+    };
+    g.appendChild(b);
+  }
+}
+function captureRemap(e){
+  if(e.key==='Escape'){ remapListening=null; renderRemap(); notice(''); return; }
+  const k=e.key.length===1? e.key.toLowerCase() : e.key;
+  for(const act in settings.keys){
+    if(act!==remapListening&&String(settings.keys[act]).toLowerCase()===String(k).toLowerCase()){
+      notice('\u00ab '+prettyKey(k)+' \u00bb est d\u00e9j\u00e0 utilis\u00e9e pour \u00ab '+ACTION_NAMES[act]+' \u00bb',true);
+      remapListening=null; renderRemap();
+      return;
+    }
+  }
+  settings.keys[remapListening]=k;
+  remapListening=null;
+  saveSettings(); renderRemap();
+  notice('Commande sauvegard\u00e9e !');
+}
+document.getElementById('resetKeysBtn').onclick=()=>{
+  settings.keys=Object.assign({},DEFAULT_KEYS);
+  saveSettings(); renderRemap();
+  notice('Touches r\u00e9initialis\u00e9es.');
+};
+
+let optionsFromPause=false;
+function openOptions(fromPause){
+  optionsFromPause=!!fromPause;
+  document.getElementById('options').style.display='flex';
+  syncOptionsUI();
+  remapListening=null;
+  renderRemap(); notice('');
+}
+function syncOptionsUI(){
+  const vf=document.getElementById('volFx'), vv=document.getElementById('volVoice');
+  vf.value=settings.volFx; document.getElementById('volFxOut').textContent=settings.volFx+'%';
+  vv.value=settings.volVoice; document.getElementById('volVoiceOut').textContent=settings.volVoice+'%';
+  document.getElementById('soundOn').checked=settings.soundOn;
+  document.getElementById('voiceOn').checked=settings.voiceOn;
+  document.getElementById('leftyOn').checked=settings.lefty;
+}
+document.getElementById('optionsBtn').onclick=()=>openOptions(false);
+document.getElementById('optionsClose').onclick=()=>{
+  document.getElementById('options').style.display='none';
+  if(optionsFromPause&&G) G.paused=true;
+};
+document.getElementById('volFx').addEventListener('input',e=>{
+  settings.volFx=+e.target.value;
+  document.getElementById('volFxOut').textContent=settings.volFx+'%';
+  saveSettings(); sKick();
+});
+document.getElementById('volVoice').addEventListener('input',e=>{
+  settings.volVoice=+e.target.value;
+  document.getElementById('volVoiceOut').textContent=settings.volVoice+'%';
+  saveSettings();
+});
+document.getElementById('volVoice').addEventListener('change',()=>say('Test du commentateur.'));
+document.getElementById('soundOn').addEventListener('change',e=>{ settings.soundOn=e.target.checked; saveSettings(); });
+document.getElementById('voiceOn').addEventListener('change',e=>{
+  settings.voiceOn=e.target.checked; saveSettings();
+  if(settings.voiceOn) say('Commentateur activ\u00e9.');
+});
+document.getElementById('leftyOn').addEventListener('change',e=>{
+  settings.lefty=e.target.checked; saveSettings(); applyLefty();
+  notice(settings.lefty?'Mode gaucher activ\u00e9.':'Mode droitier activ\u00e9.');
+});
+function toggleFullscreen(){
+  try{
+    if(document.fullscreenElement){ document.exitFullscreen(); }
+    else{
+      const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+      if(p&&p.then) p.then(()=>{
+        if(touchMode&&screen.orientation&&screen.orientation.lock)
+          screen.orientation.lock('landscape').catch(()=>{});
+      }).catch(()=>{});
+    }
+  }catch(e){}
+}
+document.getElementById('fullscreenBtn').onclick=toggleFullscreen;
+
+const touchMode=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0);
+function applyLefty(){
+  document.getElementById('touchUI').classList.toggle('lefty',!!settings.lefty);
+}
+if(touchMode){
+  document.getElementById('touchUI').classList.add('on');
+  applyLefty();
+}
+(function wireTouch(){
+  const stick=document.getElementById('touchStick'), knob=document.getElementById('touchKnob');
+  let tid=null;
+  function setKnob(dx,dy){ knob.style.transform='translate('+dx+'px,'+dy+'px)'; }
+  function handleStick(t){
+    const r=stick.getBoundingClientRect();
+    let dx=t.clientX-(r.left+r.width/2), dy=t.clientY-(r.top+r.height/2);
+    const max=r.width/2, d=Math.hypot(dx,dy);
+    if(d>max){ dx=dx/d*max; dy=dy/d*max; }
+    setKnob(dx,dy);
+    const th=max*0.3;
+    key.left=dx<-th; key.right=dx>th; key.up=dy<-th; key.down=dy>th;
+    key.sprint=d>max*0.82;
+  }
+  stick.addEventListener('touchstart',e=>{
+    const t=e.changedTouches[0]; tid=t.identifier; handleStick(t); e.preventDefault();
+  },{passive:false});
+  stick.addEventListener('touchmove',e=>{
+    for(const t of e.changedTouches) if(t.identifier===tid) handleStick(t);
+    e.preventDefault();
+  },{passive:false});
+  function end(e){
+    for(const t of e.changedTouches) if(t.identifier===tid){
+      tid=null; key.up=key.down=key.left=key.right=key.sprint=false; setKnob(0,0);
+    }
+  }
+  stick.addEventListener('touchend',end);
+  stick.addEventListener('touchcancel',end);
+  document.querySelectorAll('#touchButtons button').forEach(b=>{
+    const act=b.dataset.act;
+    b.addEventListener('touchstart',e=>{
+      e.preventDefault();
+      if(!G) return;
+      if(act==='pass'){ if(G.state==='play'&&G.controlled&&ball.owner===G.controlled) userPass('short'); else userPress(); }
+      else if(act==='shoot') startCharge();
+      else if(act==='through') userPass('through');
+      else if(act==='tackle') userPress();
+    },{passive:false});
+    if(act==='shoot') b.addEventListener('touchend',e=>{ e.preventDefault(); releaseCharge(); },{passive:false});
+  });
+})();
+
+document.getElementById('diff').value=settings.diff;
+document.getElementById('dur').value=settings.dur;
+homeIdx=clamp(settings.home,0,TEAMS.length-1);
+awayIdx=clamp(settings.away,0,TEAMS.length-1);
+if(awayIdx===homeIdx) awayIdx=(awayIdx+1)%TEAMS.length;
+renderSel();
 </script>
 </body>
 </html>
