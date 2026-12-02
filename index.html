@@ -156,7 +156,7 @@
       <button class="btn ghost" id="optionsBtn">Options</button>
     </div>
     <p class="note">Changement de joueur automatique vers le plus proche du ballon. Le gardien est toujours géré par l'IA.</p>
-    <p style="text-align:center;font-size:10px;color:#5b6b7d;margin-top:10px;letter-spacing:1px">STRIKER ARENA <b>v4</b> · corps à corps · knock-on · tirs calibrés</p>
+    <p style="text-align:center;font-size:10px;color:#5b6b7d;margin-top:10px;letter-spacing:1px">STRIKER ARENA <b>v5</b> · joueurs animés · confettis · sprint boosté</p>
   </div>
 </div>
 
@@ -315,7 +315,29 @@ function tone(f,dur,type,g,when){
 }
 function sKick(){ tone(150,0.07,'square',0.10); }
 function sWhistle(){ tone(2300,0.14,'square',0.05); tone(2300,0.24,'square',0.05,0.18); }
-function sGoal(){ [523,659,784,1046].forEach((f,i)=>tone(f,0.18,'triangle',0.12,i*0.11)); }
+function sGoal(){
+  [523,659,784,1046].forEach((f,i)=>tone(f,0.18,'triangle',0.12,i*0.11));
+  for(let i=0;i<6;i++) tone(90+Math.random()*70,1.3,'sawtooth',0.05,Math.random()*0.5);
+}
+function spawnConfetti(x,dir){
+  const cols=['#ffe066','#ff6b6b','#4dabf7','#39d98a','#ffffff','#b197fc'];
+  G.confetti=[];
+  for(let i=0;i<90;i++){
+    G.confetti.push({x:x+dir*8, y:340+(Math.random()-0.5)*70,
+      vx:dir*(60+Math.random()*320)+(Math.random()-0.5)*120,
+      vy:-140-Math.random()*300, c:cols[i%cols.length],
+      r:Math.random()*6.28, vr:(Math.random()-0.5)*12, life:1.6+Math.random()*0.8});
+  }
+}
+function tickConfetti(dt){
+  if(!G||!G.confetti) return;
+  for(const c of G.confetti){
+    c.life-=dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.vy+=420*dt;
+    c.vx*=Math.exp(-0.6*dt); c.r+=c.vr*dt;
+  }
+  G.confetti=G.confetti.filter(c=>c.life>0&&c.y<H+20);
+  if(!G.confetti.length) G.confetti=null;
+}
 
 function makePlayers(){
   const arr=[];
@@ -402,7 +424,7 @@ function doShoot(p,power,aimOffset){
   if(power>0.85) err*=1.3;
   const ty=H/2+(aimOffset||0)+(Math.random()-0.5)*err*2.2*(1.3-power*0.5);
   const ang=Math.atan2(ty-ball.y,gx-ball.x);
-  const sp=470+300*power;
+  const sp=500+380*power;
   ball.owner=null; ball.lastTeam=p.t;
   ball.vx=Math.cos(ang)*sp; ball.vy=Math.sin(ang)*sp;
   ball.vz=15+power*45*Math.random();
@@ -538,7 +560,7 @@ function userMove(c,dt){
   let ix=(key.right?1:0)-(key.left?1:0);
   let iy=(key.down?1:0)-(key.up?1:0);
   G.aimX=ix; G.aimY=iy;
-  let sp=c.spd*(ball.owner===c?0.92:1)*(key.sprint?1.32:1);
+  let sp=c.spd*(ball.owner===c?0.96:1)*(key.sprint?1.38:1);
   if(c.recover>0) sp*=0.7;
   if(c.lunge>0){ sp*=1.65; ix=ball.x-c.x; iy=ball.y-c.y; }
   else{
@@ -668,6 +690,7 @@ function tickPlayers(dt){
     p.stealCooldown=Math.max(0,p.stealCooldown-dt);
     p.pressCd=Math.max(0,p.pressCd-dt);
     p.recover=Math.max(0,(p.recover||0)-dt);
+    p.run=(p.run||0)+Math.hypot(p.vx,p.vy)*dt*0.045;
     const wasLunge=p.lunge;
     p.lunge=Math.max(0,p.lunge-dt);
     if(wasLunge>0&&p.lunge<=0&&p.r!=='GK') p.recover=0.32;
@@ -704,7 +727,7 @@ function tickPlayers(dt){
 function tickBall(dt){
   if(ball.owner){
     const o=ball.owner;
-    const dr=(o===G.controlled&&key.sprint)?22:(o.t===G.cpuTeam?DRIBBLE*1.3:DRIBBLE);
+    const dr=(o===G.controlled&&key.sprint)?27:(o.t===G.cpuTeam?DRIBBLE*1.3:DRIBBLE);
     ball.x=clamp(o.x+Math.cos(o.face)*dr,2,W-2);
     ball.y=clamp(o.y+Math.sin(o.face)*dr,2,H-2);
     ball.vx=o.vx; ball.vy=o.vy; ball.z=0; ball.vz=0;
@@ -772,6 +795,7 @@ function goalScored(t){
   G.score[t]++;
   G.state='goal'; G.timer=2.2; G.concede=1-t;
   toast('BUT !',2.2,true);
+  spawnConfetti(t===0?W-4:4,t===0?-1:1);
   sGoal();
   say('But pour '+G.teams[t].name+' !');
 }
@@ -823,6 +847,7 @@ function checkHalf(){
 
 function update(dt){
   if(!G||G.paused) return;
+  tickConfetti(dt);
   if(G.charging){
     if(ball.owner===G.controlled&&G.state==='play'){ G.charge=Math.min(1,G.charge+dt/0.85); }
     else{ G.charging=false; G.charge=0; }
@@ -896,8 +921,23 @@ function drawPlayers(){
   for(const p of G.players){
     const tm=G.teams[p.t];
     const col=p.r==='GK'?'#e879f9':tm.c1;
+    const spd=Math.hypot(p.vx,p.vy);
+    const fx=Math.cos(p.face), fy=Math.sin(p.face);
+    const px=-fy, py=fx;
     ctx.fillStyle='rgba(0,0,0,0.28)';
     ctx.beginPath(); ctx.ellipse(p.x+3,p.y+5,9,5,0,0,Math.PI*2); ctx.fill();
+    if(spd>210){
+      ctx.strokeStyle='rgba(255,255,255,0.22)';
+      ctx.lineWidth=6; ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(p.x-p.vx*0.09,p.y-p.vy*0.09);
+      ctx.lineTo(p.x,p.y);
+      ctx.stroke();
+    }
+    const sw=Math.sin(p.run||0)*Math.min(spd,240)/240*5;
+    ctx.fillStyle='#1d242e';
+    ctx.beginPath(); ctx.arc(p.x+fx*sw+px*4.5,p.y+fy*sw+py*4.5,2.4,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x-fx*sw-px*4.5,p.y-fy*sw-py*4.5,2.4,0,Math.PI*2); ctx.fill();
     if(p===G.controlled){
       ctx.strokeStyle='#ffffff'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.arc(p.x,p.y,12.5,0,Math.PI*2); ctx.stroke();
@@ -910,11 +950,30 @@ function drawPlayers(){
     ctx.strokeStyle=p.r==='GK'?'#7c3aa8':tm.c2;
     ctx.lineWidth=2;
     ctx.beginPath(); ctx.arc(p.x,p.y,9,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(p.x+fx*10,p.y+fy*10,2,0,Math.PI*2); ctx.fill();
+    if(p===G.controlled&&G.charging){
+      ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(p.x-13,p.y-32,26,5);
+      ctx.fillStyle=G.charge>0.85?'#ff6b6b':'#ffe066';
+      ctx.fillRect(p.x-12,p.y-31,24*G.charge,3);
+    }
     ctx.fillStyle=p.r==='GK'?'#fff':(lum(tm.c1)>140?'#141414':'#ffffff');
     ctx.font='bold 9px sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(p.num,p.x,p.y+0.5);
   }
+}
+
+function drawConfetti(){
+  if(!G||!G.confetti) return;
+  for(const c of G.confetti){
+    ctx.save();
+    ctx.translate(c.x,c.y); ctx.rotate(c.r);
+    ctx.globalAlpha=Math.min(1,c.life);
+    ctx.fillStyle=c.c; ctx.fillRect(-3,-2,6,4);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
 }
 
 function drawBall(){
@@ -1028,6 +1087,7 @@ function draw(){
   drawPitch();
   drawPlayers();
   drawBall();
+  drawConfetti();
   ctx.setTransform(1,0,0,1,0,0);
   drawHUD();
 }
