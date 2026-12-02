@@ -226,10 +226,10 @@ const TEAMS=[
   {name:'Blackwood Rovers', short:'BLW', c1:'#232b36', c2:'#ffffff'}
 ];
 const DIFFS={
-  facile:   {spd:0.82, pass:0.26, shot:0.24, steal:0.9},
-  normal:   {spd:1.00, pass:0.14, shot:0.14, steal:1.5},
-  difficile:{spd:1.12, pass:0.09, shot:0.10, steal:2.4},
-  expert:  {spd:1.22, pass:0.07, shot:0.08, steal:2.8}
+  facile:   {spd:0.93, pass:0.20, shot:0.19, steal:1.3},
+  normal:   {spd:1.02, pass:0.125, shot:0.125, steal:1.75},
+  difficile:{spd:1.10, pass:0.095, shot:0.10, steal:2.5},
+  expert:   {spd:1.19, pass:0.08, shot:0.085, steal:3.0}
 };
 const FORMATION=[
   [0.04,0.50,'GK'],
@@ -641,12 +641,14 @@ function autoSwitch(){
 
 function computeChasers(){
   for(const p of G.players) p.chase=false;
+  const ownHalf=t=>t===0? ball.x<W*0.55 : ball.x>W*0.45;
   for(let t=0;t<2;t++){
     if(ball.owner&&ball.owner.t===t) continue;
     const out=G.players.filter(p=>p.t===t&&p.r!=='GK'&&p!==G.controlled);
     out.sort((a,b)=>dist(a,ball)-dist(b,ball));
     if(out[0]) out[0].chase=true;
-    if(out[1]&&dist(out[1],ball)<280) out[1].chase=true;
+    if(out[1]&&dist(out[1],ball)<340) out[1].chase=true;
+    if(out[2]&&ownHalf(t)&&dist(out[2],ball)<440) out[2].chase=true;
   }
 }
 
