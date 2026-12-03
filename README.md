@@ -55,6 +55,11 @@ Manette (Xbox / PS) : stick pour se déplacer, LT = sprint, A/croix = tir, X/car
 
 | Version | Contenu |
 |---|---|
+| v10 | Mise en scène : caméra rapprochée (joueurs plus gros), ralenti + zoom + bannière « BUT ! » sur les buts, caméra cinéma élargie pendant les célébrations, projecteurs de stade, gradins structurés avec public animé et flashs, maillots rayés, menu avec stade vivant en fond |
+| v9 | Graphismes 2.75D : stade complet (tribunes, panneaux), joueurs volumineux avec ombres, ballon 3D rotatif, filets en profondeur, poussière de tacle, vignette |
+| v8 | Mode Coupe (demi-finale → finale, mort subite, but en or, écran champion), profils d'équipes (ATQ/DEF/VIT), stats de match (possession, tirs) |
+| v7 | Réactivité : réponse instantanée, passes véloces, receveur au-devant du ballon, caméra anticipée, échelle de difficulté recalibrée |
+| v6 | Jouabilité : passe assistée, réception aimantée, changement intelligent, visée pendant la charge, tir rapide au tap |
 | v5 | Joueurs animés (jambes, direction), traînées de sprint, confettis et foule sur les buts, barre de puissance au-dessus du tireur, sprint et tirs boostés |
 | v4 | Badge de version visible sur le menu |
 | v3 | Gameplay : corps à corps, knock-on en sprint, tirs réalistes (pression, angles, surcharge), tacles engageants, appels de balle |
