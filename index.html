@@ -156,7 +156,7 @@
       <button class="btn ghost" id="optionsBtn">Options</button>
     </div>
     <p class="note">Changement de joueur automatique vers le plus proche du ballon. Le gardien est toujours géré par l'IA.</p>
-    <p style="text-align:center;font-size:10px;color:#5b6b7d;margin-top:10px;letter-spacing:1px">STRIKER ARENA <b>v5</b> · joueurs animés · confettis · sprint boosté</p>
+    <p style="text-align:center;font-size:10px;color:#5b6b7d;margin-top:10px;letter-spacing:1px">STRIKER ARENA <b>v6</b> · passe assistée · réception collée · changement intelligent</p>
   </div>
 </div>
 
@@ -228,7 +228,7 @@ const TEAMS=[
 ];
 const DIFFS={
   facile:   {spd:0.93, pass:0.20, shot:0.19, steal:1.3},
-  normal:   {spd:1.02, pass:0.125, shot:0.125, steal:1.75},
+  normal:   {spd:1.02, pass:0.125, shot:0.125, steal:1.65},
   difficile:{spd:1.10, pass:0.095, shot:0.10, steal:2.5},
   expert:   {spd:1.19, pass:0.08, shot:0.085, steal:3.0}
 };
@@ -280,12 +280,16 @@ function togglePause(){
   if(!G||G.state==='end') return;
   G.paused=!G.paused;
 }
+function interceptPoint(){
+  return {x:ball.x+ball.vx*0.35, y:ball.y+ball.vy*0.35};
+}
 function manualSwitch(){
   if(!G||G.state!=='play') return;
+  const ip=interceptPoint();
   let best=null,bd=1e9;
   for(const p of G.players){
     if(p.t!==G.userTeam||p.r==='GK'||p===G.controlled) continue;
-    const d=dist(p,ball);
+    const d=dist(p,ip);
     if(d<bd){bd=d;best=p;}
   }
   if(best) G.controlled=best;
@@ -460,9 +464,9 @@ function pickPass(p,ax,ay){
   for(const tm of G.players){
     if(tm.t!==p.t||tm===p||tm.r==='GK') continue;
     const dx=tm.x-p.x, dy=tm.y-p.y, d=Math.hypot(dx,dy);
-    if(d<20||d>560) continue;
+    if(d<20||d>620) continue;
     const dot=(dx*ax+dy*ay)/d;
-    if(dot<0.25) continue;
+    if(dot<0.12) continue;
     const s=dot*2-d*0.001;
     if(s>bs){bs=s;best=tm;}
   }
@@ -501,7 +505,7 @@ function userPass(kind){
   }else{
     const tm=pickPass(c,ax,ay);
     if(tm){
-      kick(c,tm.x+tm.vx*0.3,tm.y+tm.vy*0.3,Math.max(340,dist(ball,tm)*2.3),err,0);
+      kick(c,tm.x+tm.vx*0.5,tm.y+tm.vy*0.5,Math.max(340,dist(ball,tm)*2.3),err,0);
       return;
     }
   }
@@ -522,7 +526,7 @@ function releaseCharge(){
   if(G.charging){
     G.charging=false;
     if(G.state==='play'&&ball.owner===G.controlled){
-      doShoot(G.controlled,Math.max(0.3,G.charge),(G.aimY||0)*55);
+      doShoot(G.controlled,Math.max(0.22,G.charge),(G.aimY||0)*55);
     }
   }
   G.charge=0;
@@ -561,6 +565,7 @@ function userMove(c,dt){
   let iy=(key.down?1:0)-(key.up?1:0);
   G.aimX=ix; G.aimY=iy;
   let sp=c.spd*(ball.owner===c?0.96:1)*(key.sprint?1.38:1);
+  if(G.charging&&ball.owner===c) sp*=0.8;
   if(c.recover>0) sp*=0.7;
   if(c.lunge>0){ sp*=1.65; ix=ball.x-c.x; iy=ball.y-c.y; }
   else{
@@ -572,7 +577,7 @@ function userMove(c,dt){
   c.x=clamp(c.x+c.vx*dt,4,W-4);
   c.y=clamp(c.y+c.vy*dt,4,H-4);
   if(Math.hypot(c.vx,c.vy)>20){
-    c.face=lerpAngle(c.face,Math.atan2(c.vy,c.vx),Math.min(1,10*dt));
+    c.face=lerpAngle(c.face,Math.atan2(c.vy,c.vx),Math.min(1,(ball.owner===c?14:10)*dt));
   }
 }
 
@@ -658,10 +663,11 @@ function gkAI(p,dt){
 function autoSwitch(){
   const ut=G.userTeam;
   if(ball.owner&&ball.owner.t===ut&&ball.owner.r!=='GK'){ G.controlled=ball.owner; return; }
+  const ip=interceptPoint();
   let best=null,bd=1e9;
   for(const p of G.players){
     if(p.t!==ut||p.r==='GK') continue;
-    const d=dist(p,ball);
+    const d=dist(p,ip);
     if(d<bd){bd=d;best=p;}
   }
   if(!G.controlled||G.controlled.t!==ut||G.controlled.r==='GK'){ G.controlled=best; return; }
@@ -745,7 +751,8 @@ function tickBall(dt){
     const sp=Math.hypot(ball.vx,ball.vy);
     for(const p of G.players){
       if(p.kickCooldown>0) continue;
-      if(dist(p,ball)<CTRL_R&&ball.z<28){
+      const rr=(p===G.controlled&&sp<520)?CTRL_R+7:CTRL_R;
+      if(dist(p,ball)<rr&&ball.z<28){
         if(p.r==='GK') continue;
         const chance=sp>560?0.9:12;
         if(Math.random()<chance*dt){ take(p); break; }
