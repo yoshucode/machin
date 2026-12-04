@@ -55,6 +55,7 @@ Manette (Xbox / PS) : stick pour se déplacer, LT = sprint, A/croix = tir, X/car
 
 | Version | Contenu |
 |---|---|
+| v12 | Technique : passe lobée (A), têtes et reprises de volée (tir quand le ballon est en l'air), roulette pour éliminer un défenseur (E, invulnérable pendant le geste), arrêts du gardien avec plongeon + compteur d'arrêts, IA qui lobe et enchaîne aussi |
 | v11 | Gameplay : poteaux et barre (rebonds + son), énergie avec jauge (sprint qui fatigue, récupération), buteurs nommés avec minute + passeur (fil des buts en HUD, bannière et résumé de fin), « Belle action » après 4 passes enchaînées |
 | v10 | Mise en scène : caméra rapprochée (joueurs plus gros), ralenti + zoom + bannière « BUT ! » sur les buts, caméra cinéma élargie pendant les célébrations, projecteurs de stade, gradins structurés avec public animé et flashs, maillots rayés, menu avec stade vivant en fond |
 | v9 | Graphismes 2.75D : stade complet (tribunes, panneaux), joueurs volumineux avec ombres, ballon 3D rotatif, filets en profondeur, poussière de tacle, vignette |
