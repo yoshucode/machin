@@ -1121,13 +1121,20 @@ function pitchTexture(){
   const c=makeCanvas(cw,ch), g=c.getContext('2d');
   const s=cw/W;
   g.scale(s,s);
-  g.fillStyle='#267f39'; g.fillRect(0,0,W,H);
-  for(let i=0;i<14;i++){ g.fillStyle=i%2?'#2e9147':'#27803c'; g.fillRect(i*W/14,0,W/14+1,H); }
+  g.fillStyle='#2a8a40'; g.fillRect(0,0,W,H);
+  for(let i=0;i<14;i++){ g.fillStyle=i%2?'#319649':'#2a8340'; g.fillRect(i*W/14,0,W/14+1,H); }
+  for(let i=0;i<14;i++){ if(i%2){ g.fillStyle='rgba(255,255,255,0.045)'; g.fillRect(0,i*H/14,W,H/14); } }
+  let nseed=31; const nrnd=()=>{ nseed=(nseed*16807)%2147483647; return nseed/2147483647; };
+  for(let i=0;i<1500;i++){
+    g.fillStyle=nrnd()<0.5?'rgba(0,0,0,0.05)':'rgba(255,255,255,0.04)';
+    g.fillRect(nrnd()*W,nrnd()*H,2.2,2.2);
+  }
   const lv=g.createRadialGradient(W/2,H/2,120,W/2,H/2,W*0.62);
-  lv.addColorStop(0,'rgba(255,255,240,0.10)'); lv.addColorStop(1,'rgba(0,0,25,0.22)');
+  lv.addColorStop(0,'rgba(255,255,240,0.12)'); lv.addColorStop(1,'rgba(0,0,25,0.20)');
   g.fillStyle=lv; g.fillRect(0,0,W,H);
   const PA_D=220, PA_W=520, SA_D=73, SA_W=244, CIRC=122, SPOT=146, CORNER=13;
-  g.strokeStyle='rgba(255,255,255,0.9)'; g.lineWidth=3.4; g.lineJoin='round';
+  g.strokeStyle='rgba(255,255,255,0.92)'; g.lineWidth=3.6; g.lineJoin='round';
+  g.shadowColor='rgba(255,255,255,0.55)'; g.shadowBlur=5;
   g.strokeRect(1.7,1.7,W-3.4,H-3.4);
   g.beginPath(); g.moveTo(W/2,0); g.lineTo(W/2,H); g.stroke();
   g.beginPath(); g.arc(W/2,H/2,CIRC,0,Math.PI*2); g.stroke();
@@ -1150,6 +1157,9 @@ function crowdTexture(){
   const c=makeCanvas(1024,256), g=c.getContext('2d');
   g.fillStyle='#12181f'; g.fillRect(0,0,1024,256);
   for(let y=10;y<256;y+=18){ g.fillStyle='rgba(0,0,0,0.35)'; g.fillRect(0,y,1024,3); }
+  for(let x=0;x<1024;x+=128){ g.fillStyle='rgba(0,0,0,0.5)'; g.fillRect(x,0,7,256); }
+  const banners=['#e03131','#1d5df0','#ffd43b','#39d98a'];
+  for(let x=20;x<1000;x+=200){ g.fillStyle=banners[(x/200|0)%banners.length]; g.fillRect(x,214,150,16); }
   const cols=['#6b7580','#7e8996','#5a646e','#9aa3ae','#8d7b6e','#6e7e8d','#b09a82','#d26e6e'];
   const pop=['#ff8787','#ffd43b','#74c0fc','#b2f2bb','#ffa94d'];
   let seed=13; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
@@ -1221,16 +1231,24 @@ function numberTexture(num){
 }
 
 function buildLights(){
-  scene3.add(new THREE.HemisphereLight(0xcfe0ff,0x0c1219,0.95));
-  const d=new THREE.DirectionalLight(0xfff2dd,0.85); d.position.set(400,700,300); scene3.add(d);
-  const d2=new THREE.DirectionalLight(0xdde8ff,0.35); d2.position.set(-400,500,-300); scene3.add(d2);
+  scene3.add(new THREE.HemisphereLight(0xcfe0ff,0x0c1219,0.85));
+  const d=new THREE.DirectionalLight(0xfff2dd,1.0);
+  d.position.set(400,700,300);
+  d.castShadow=true;
+  d.shadow.mapSize.set(2048,2048);
+  d.shadow.camera.left=-W/2-120; d.shadow.camera.right=W/2+120;
+  d.shadow.camera.top=H/2+120; d.shadow.camera.bottom=-H/2-120;
+  d.shadow.camera.near=100; d.shadow.camera.far=1700;
+  d.shadow.bias=-0.0006;
+  scene3.add(d);
+  const d2=new THREE.DirectionalLight(0xdde8ff,0.3); d2.position.set(-400,500,-300); scene3.add(d2);
 }
 function buildGoals(root){
   const postMat=new THREE.MeshLambertMaterial({color:0xf4f6f8});
   const nt=netTexture(); const CROSS=52, GD=24;
   for(const s of [0,1]){
     const gx=s===0?-W/2:W/2, dir=s===0?-1:1;
-    const mkPost=h=>new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,h,10),postMat);
+    const mkPost=h=>new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,h,10),postMat);
     const p1=mkPost(CROSS); p1.position.set(gx,CROSS/2,-GOAL_HW); root.add(p1);
     const p2=mkPost(CROSS); p2.position.set(gx,CROSS/2,GOAL_HW); root.add(p2);
     const bar=mkPost(GOAL_HW*2+4.8); bar.rotation.x=Math.PI/2; bar.position.set(gx,CROSS,0); root.add(bar);
@@ -1238,7 +1256,7 @@ function buildGoals(root){
     const r2=mkPost(CROSS*0.82); r2.position.set(gx+dir*GD,CROSS*0.41,GOAL_HW*0.88); root.add(r2);
     const mkNet=(w,h,px,py,pz,rx,ry)=>{
       const t=nt.clone(); t.needsUpdate=true;
-      t.repeat.set(Math.max(1,Math.round(w/16)),Math.max(1,Math.round(h/16)));
+      t.repeat.set(Math.max(1,Math.round(w/11)),Math.max(1,Math.round(h/11)));
       const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
         new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false,opacity:0.85}));
       m.position.set(px,py,pz); m.rotation.x=rx||0; m.rotation.y=ry||0; root.add(m);
@@ -1288,15 +1306,27 @@ function buildStadium(){
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0xfff4cf,transparent:true,opacity:0.45,depthWrite:false}));
     sp.position.set(px,326,pz); sp.scale.set(110,110,1); root.add(sp);
   });
+  const flagMat=new THREE.MeshLambertMaterial({color:0xf4f6f8});
+  const flagCloth=new THREE.MeshLambertMaterial({color:0xffd43b,side:THREE.DoubleSide});
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(s=>{
+    const fg=new THREE.Group();
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.8,30,6),flagMat);
+    pole.position.y=15; fg.add(pole);
+    const cloth=new THREE.Mesh(new THREE.PlaneGeometry(10,6.5),flagCloth);
+    cloth.position.set(5,26,0); fg.add(cloth);
+    fg.position.set(s[0]*W/2,0,s[1]*H/2);
+    root.add(fg);
+  });
   buildGoals(root);
 }
 function buildBallView(){
-  ballView=new THREE.Mesh(new THREE.SphereGeometry(6.5,20,16), new THREE.MeshLambertMaterial({map:ballTexture()}));
+  ballView=new THREE.Mesh(new THREE.SphereGeometry(7.2,20,16), new THREE.MeshLambertMaterial({map:ballTexture()}));
+  ballView.castShadow=true;
   scene3.add(ballView);
-  ballShadow=new THREE.Mesh(new THREE.CircleGeometry(7,24), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35,depthWrite:false}));
+  ballShadow=new THREE.Mesh(new THREE.CircleGeometry(8,24), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
   ballShadow.rotation.x=-Math.PI/2; scene3.add(ballShadow);
   for(let i=0;i<2;i++){
-    const m=new THREE.Mesh(new THREE.SphereGeometry(6.5*(1-0.15*(i+1)),12,10),
+    const m=new THREE.Mesh(new THREE.SphereGeometry(7.2*(1-0.15*(i+1)),12,10),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.14/(i+1),depthWrite:false}));
     m.visible=false; scene3.add(m); ballTrail.push(m);
   }
@@ -1310,29 +1340,53 @@ function buildCtrlMarker(){
 }
 function buildPlayerView(p){
   const tm=G.teams[p.t];
-  const col=p.r==='GK'?'#e879f9':tm.c1;
+  const gk=p.r==='GK';
+  const col=gk?'#e879f9':tm.c1;
+  const shorts=gk?'#3a1f4d':(tm.c2==='#ffffff'?'#f2f2f2':tm.c2);
+  const skin='#e9b58c';
   const grp=new THREE.Group();
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(9,20), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.4,depthWrite:false}));
-  shadow.rotation.x=-Math.PI/2; shadow.position.y=0.3; grp.add(shadow);
+  grp.rotation.order='YXZ';
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(10,20), new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.3,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2; shadow.position.y=0.35; grp.add(shadow);
   const jersey=new THREE.MeshLambertMaterial({color:new THREE.Color(col)});
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(6,7.2,14,12), jersey);
-  torso.position.y=16; grp.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(4.4,12,10),
-    new THREE.MeshLambertMaterial({color:new THREE.Color(p.r==='GK'?'#f3c6ff':'#e9b58c')}));
-  head.position.y=26.5; grp.add(head);
-  const legMat=new THREE.MeshLambertMaterial({color:0x161c24});
-  const l1=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,9,8),legMat);
-  const l2=l1.clone();
-  l1.position.set(-3.4,4.5,0); l2.position.set(3.4,4.5,0);
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(6.2,7.2,12,14), jersey);
+  torso.position.y=20; torso.castShadow=true; grp.add(torso);
+  const hips=new THREE.Mesh(new THREE.CylinderGeometry(6.6,6.2,4.5,12), new THREE.MeshLambertMaterial({color:new THREE.Color(shorts)}));
+  hips.position.y=12.5; hips.castShadow=true; grp.add(hips);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(4.6,14,12), new THREE.MeshLambertMaterial({color:new THREE.Color(skin)}));
+  head.position.y=29.5; head.castShadow=true; grp.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(4.7,14,8,0,Math.PI*2,0,Math.PI*0.55), new THREE.MeshLambertMaterial({color:new THREE.Color(shade(col,-90))}));
+  hair.position.y=29.9; grp.add(hair);
+  const legMat=new THREE.MeshLambertMaterial({color:new THREE.Color(shade(col,-10))});
+  const sockMat=new THREE.MeshLambertMaterial({color:new THREE.Color(gk?'#7c3aa8':shade(tm.c2,-20))});
+  function leg(sx){
+    const g=new THREE.Group();
+    const th=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.0,5.5,10),legMat);
+    th.position.y=-2.75; th.castShadow=true; g.add(th);
+    const sk=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.7,4.5,10),sockMat);
+    sk.position.y=-7.25; g.add(sk);
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.6,5.2),new THREE.MeshLambertMaterial({color:0x14181e}));
+    boot.position.set(0,-9.9,1.2); g.add(boot);
+    g.position.set(sx,10.8,0);
+    return g;
+  }
+  const l1=leg(-3.6), l2=leg(3.6);
   grp.add(l1); grp.add(l2);
   const armMat=new THREE.MeshLambertMaterial({color:new THREE.Color(shade(col,-25))});
-  const a1=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,10,8),armMat);
-  a1.position.set(-8.4,17,0); a1.rotation.z=0.25;
-  const a2=a1.clone(); a2.position.x=8.4; a2.rotation.z=-0.25;
+  function arm(sx){
+    const g=new THREE.Group();
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.5,10,10),armMat);
+    a.position.y=-5; a.castShadow=true; g.add(a);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(1.7,8,8),new THREE.MeshLambertMaterial({color:new THREE.Color(skin)}));
+    hand.position.y=-10.5; g.add(hand);
+    g.position.set(sx,23,0);
+    return g;
+  }
+  const a1=arm(-8.8), a2=arm(8.8);
   grp.add(a1); grp.add(a2);
   const num=new THREE.Sprite(new THREE.SpriteMaterial({map:numberTexture(p.num),transparent:true,depthWrite:false}));
-  num.position.y=36; num.scale.set(13,13,1); grp.add(num);
-  return {grp,l1,l2};
+  num.position.y=40; num.scale.set(14,14,1); grp.add(num);
+  return {grp,l1,l2,a1,a2};
 }
 function reset3DViews(){
   cam3dTarget.x=0; cam3dTarget.z=0;
@@ -1357,16 +1411,19 @@ function syncPlayers(){
     const spd=Math.hypot(p.vx,p.vy);
     const sw=Math.sin(p.run||0)*Math.min(1,spd/220)*0.9;
     v.l1.rotation.x=sw; v.l2.rotation.x=-sw;
+    v.a1.rotation.x=-sw*0.8; v.a2.rotation.x=sw*0.8;
+    v.grp.rotation.x=Math.min(0.13,spd*0.00035);
+    if(p.kickCooldown>0.4) v.l2.rotation.x=-Math.min(1.1,(p.kickCooldown-0.4)*4);
   }
 }
 function hidePlayers(){ for(const v of playerViews.values()) v.grp.visible=false; }
 function syncBall(){
-  const bx=ball.x-W/2, bz=ball.y-H/2, by=6.5+ball.z;
+  const bx=ball.x-W/2, bz=ball.y-H/2, by=7.2+ball.z;
   ballView.position.set(bx,by,bz);
   const sp=Math.hypot(ball.vx,ball.vy);
   if(sp>2&&lastDt>0){
     const ax=new THREE.Vector3(ball.vy,0,-ball.vx).normalize();
-    ballView.rotateOnWorldAxis(ax, sp*lastDt/6.5);
+    ballView.rotateOnWorldAxis(ax, sp*lastDt/7.2);
   }
   ballShadow.position.set(bx,0.4,bz);
   const k=1/(1+ball.z*0.012);
@@ -1439,8 +1496,8 @@ function syncCtrlMarker(){
 function updateCam(){
   if(!G){
     const a=gt*0.08;
-    cam3d.position.set(Math.sin(a)*880, 560, Math.cos(a)*880);
-    cam3d.lookAt(0,0,0);
+    cam3d.position.set(Math.sin(a)*820, 470, Math.cos(a)*820);
+    cam3d.lookAt(0,6,0);
     return;
   }
   if(G.state==='goal'){
@@ -1467,12 +1524,14 @@ function updateCam(){
     return;
   }
   const lx=clamp(ball.x+ball.vx*0.25,0,W), ly=clamp(ball.y+ball.vy*0.25,0,H);
-  cam3dTarget.x+=(lx-W/2-cam3dTarget.x)*0.1;
-  cam3dTarget.z+=(ly-H/2-cam3dTarget.z)*0.1;
+  cam3dTarget.x+=(lx-W/2-cam3dTarget.x)*0.09;
+  cam3dTarget.z+=(ly-H/2-cam3dTarget.z)*0.09;
+  const bsp=Math.hypot(ball.vx,ball.vy);
+  const out=clamp(bsp/1400,0,1)*0.12;
   const zp=1-(G.zoomPulse||0)*0.12;
-  const tx=clamp(cam3dTarget.x,-W/2*0.55,W/2*0.55);
-  cam3d.position.set(tx, 340*zp, cam3dTarget.z+560*zp);
-  cam3d.lookAt(cam3dTarget.x, 0, cam3dTarget.z);
+  const tx=clamp(cam3dTarget.x,-W/2*0.46,W/2*0.46);
+  cam3d.position.set(tx, 352*(1+out*0.6)*zp, cam3dTarget.z+580*(1+out)*zp);
+  cam3d.lookAt(cam3dTarget.x, 6, cam3dTarget.z);
 }
 function drawCtrlBars(){
   const c=G.controlled;
@@ -1496,6 +1555,13 @@ function init3D(){
   try{ renderer3=new THREE.WebGLRenderer({canvas:document.getElementById('game3d'),antialias:true}); }
   catch(e){ renderer3=null; return; }
   renderer3.setClearColor(0x0b0f14);
+  if(THREE.sRGBEncoding!==undefined) renderer3.outputEncoding=THREE.sRGBEncoding;
+  if(THREE.ACESFilmicToneMapping!==undefined){
+    renderer3.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer3.toneMappingExposure=1.06;
+  }
+  renderer3.shadowMap.enabled=true;
+  renderer3.shadowMap.type=THREE.PCFSoftShadowMap;
   scene3=new THREE.Scene();
   scene3.fog=new THREE.Fog(0x0b0f14,1900,3200);
   cam3d=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,4,4200);
